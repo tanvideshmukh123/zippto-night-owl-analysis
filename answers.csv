@@ -1,0 +1,13 @@
+Q,Business question,Answer,Query
+1,"Cleaned delivered orders, all 16 weeks","316,981",SELECT COUNT(*) FROM cleaned_orders WHERE status='DELIVERED';
+2,Net GMV by city since launch (ranked),"Bengaluru: ₹32,123,771.74; Mumbai: ₹29,164,027.49; Gurugram: ₹17,017,372.66; Hyderabad: ₹16,815,852.52","SELECT city, SUM(gmv) - SUM(refund_gmv) AS net_gmv FROM launch_delivered GROUP BY city ORDER BY net_gmv DESC;"
+3,Night orders as share of since-launch orders,16.89%,SELECT 100.0*SUM(CASE WHEN hour_ist BETWEEN 0 AND 3 THEN 1 ELSE 0 END)/COUNT(*) FROM launch_delivered;
+4,AOV (GMV): night vs day,Night ₹475.08; Day ₹575.30,"SELECT CASE WHEN hour_ist BETWEEN 0 AND 3 THEN 'Night' ELSE 'Day' END AS band, AVG(gmv) FROM launch_delivered GROUP BY band;"
+5,On-time %: night vs day,Night 80.31%; Day 66.58%,"SELECT band, 100.0*AVG(CASE WHEN delivered_minutes<=promised_minutes THEN 1 ELSE 0 END) FROM launch_delivered GROUP BY band;"
+6,Contribution margin/order: night vs day,Night ₹-24.36; Day ₹94.88,"SELECT band, AVG(net_revenue-rider_cost-packaging_cost-store_cost_alloc) FROM launch_delivered GROUP BY band;"
+7,City with most negative night CM/order,Hyderabad (₹-54.67/night order),"SELECT city, AVG(contribution) FROM launch_night_orders GROUP BY city ORDER BY AVG(contribution) ASC LIMIT 1;"
+8,Night repeat rate,85.72%,"SELECT 100.0*AVG(CASE WHEN night_orders>=2 THEN 1 ELSE 0 END) FROM (SELECT customer_id, COUNT(*) night_orders FROM launch_night_orders GROUP BY customer_id);"
+9,Refunded GMV / GMV: night vs day,Night 2.72%; Day 1.81%,"SELECT band, 100.0*SUM(refund_gmv)/SUM(gmv) FROM launch_delivered GROUP BY band;"
+10,Duplicate order rows removed,"3,702",SELECT COUNT(*) FROM raw_orders - COUNT(DISTINCT order_id);
+11,Raw rows stamped UTC,"102,224",SELECT COUNT(*) FROM raw_orders WHERE created_at LIKE '%Z';
+12,Night orders per assigned user; free vs control,Free 0.7467; Control 0.6501; lift 14.85%,"SELECT experiment_group, SUM(night_orders)*1.0/COUNT(DISTINCT customer_id) FROM assigned_users LEFT JOIN launch_night_orders USING(customer_id) GROUP BY experiment_group;"
